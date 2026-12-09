@@ -1,7 +1,6 @@
 <script lang="ts">
   import { router, go, type Route } from './lib/router.svelte'
   import Placeholder from './lib/Placeholder.svelte'
-  import ScreenInfo from './lib/ScreenInfo.svelte'
   import ThemePicker from './lib/ThemePicker.svelte'
   import Icon, { type IconName } from './lib/Icon.svelte'
 
@@ -38,7 +37,6 @@
   {:else if router.route === 'indstillinger'}
     <Placeholder title="Indstillinger" text="Eksport, import og backup kommer her." />
     <ThemePicker />
-    <ScreenInfo />
   {/if}
 </main>
 
