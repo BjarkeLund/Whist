@@ -1,6 +1,7 @@
 <script lang="ts">
   import { router, go, type Route } from './lib/router.svelte'
   import Placeholder from './lib/Placeholder.svelte'
+  import ScreenInfo from './lib/ScreenInfo.svelte'
 
   const tabs: { route: Route; label: string; icon: string }[] = [
     { route: 'hjem', label: 'Hjem', icon: '♠' },
@@ -32,6 +33,7 @@
     <Placeholder title="Indtast spil" text="Indtastning af et spillet spil fra papir kommer her." />
   {:else if router.route === 'indstillinger'}
     <Placeholder title="Indstillinger" text="Eksport, import og backup kommer her." />
+    <ScreenInfo />
   {/if}
 </main>
 
@@ -105,6 +107,17 @@
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--surface);
     border-top: 1px solid var(--border);
+  }
+  /* Some iOS versions stop the fixed layout viewport short of the physical screen edge in
+     home-screen apps. Extend the bar's background below it so no gap can show through. */
+  nav::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: 200px;
+    background: var(--surface);
   }
   nav button {
     display: flex;
