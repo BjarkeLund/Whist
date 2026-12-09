@@ -3,6 +3,9 @@
   import Placeholder from './lib/Placeholder.svelte'
   import Spillere from './pages/Spillere.svelte'
   import Indstillinger from './pages/Indstillinger.svelte'
+  import Historik from './pages/Historik.svelte'
+  import GameDetail from './pages/GameDetail.svelte'
+  import Indtast from './pages/Indtast.svelte'
   import Icon, { type IconName } from './lib/Icon.svelte'
 
   const tabs: { route: Route; label: string; icon: IconName }[] = [
@@ -28,13 +31,17 @@
       <button class="secondary" onclick={() => go('indtast')}>Indtast spil</button>
     </div>
   {:else if router.route === 'historik'}
-    <Placeholder title="Historik" text="Liste over tidligere spil kommer her." />
+    {#if router.param}
+      {#key router.param}<GameDetail id={router.param} />{/key}
+    {:else}
+      <Historik />
+    {/if}
   {:else if router.route === 'spil'}
     <Placeholder title="Spil" text="Live-spil med pointtavle kommer her." />
   {:else if router.route === 'spillere'}
     <Spillere />
   {:else if router.route === 'indtast'}
-    <Placeholder title="Indtast spil" text="Indtastning af et spillet spil fra papir kommer her." />
+    {#key router.param}<Indtast editId={router.param} />{/key}
   {:else if router.route === 'indstillinger'}
     <Indstillinger />
   {/if}

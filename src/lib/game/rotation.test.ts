@@ -1,32 +1,41 @@
 import { describe, expect, it } from 'vitest'
-import { activePlayers, deltasFromTotals, guessSitter, nextSitter, runningTotals } from './rotation'
+import {
+  activePlayers,
+  deltasFromTotals,
+  guessSitters,
+  nextDealer,
+  rotationPlan,
+  runningTotals,
+  sittersFor,
+} from './rotation'
 
 const seating = ['Boa', 'Jake', 'Mini', 'Mille', 'Frank']
 
-describe('nextSitter', () => {
-  it('passes to the next player in seating order and wraps around', () => {
-    expect(nextSitter(seating, 'Boa')).toBe('Jake')
-    expect(nextSitter(seating, 'Frank')).toBe('Boa')
+describe('rotation', () => {
+  it('5 players: the dealer sits out, and the deal passes on, wrapping around', () => {
+    expect(sittersFor(seating, 'Boa')).toEqual(['Boa'])
+    expect(nextDealer(seating, 'Boa')).toBe('Jake')
+    expect(nextDealer(seating, 'Frank')).toBe('Boa')
+    expect(rotationPlan(seating, 'Mille', 4)).toEqual([['Mille'], ['Frank'], ['Boa'], ['Jake']])
   })
 
   it('continues from a hand-picked sitter', () => {
-    // Round 1: Boa sits out. Round 2 should be Jake, but Mille sits out instead.
-    // Round 3 then continues after Mille: Frank.
-    expect(nextSitter(seating, 'Mille')).toBe('Frank')
+    // Round 2 should be Jake, but Mille sits out instead; round 3 continues after Mille.
+    expect(nextDealer(seating, 'Mille')).toBe('Frank')
   })
 
-  it('starts with the first player when nobody has sat out yet', () => {
-    expect(nextSitter(seating, null)).toBe('Boa')
+  it('4 players: nobody sits out', () => {
+    expect(sittersFor(['A', 'B', 'C', 'D'], 'A')).toEqual([])
   })
 
-  it('has no sitter with 4 players', () => {
-    expect(nextSitter(['A', 'B', 'C', 'D'], 'A')).toBeNull()
+  it('6 players: two sit out, so 4 always play', () => {
+    const six = ['A', 'B', 'C', 'D', 'E', 'F']
+    expect(sittersFor(six, 'F')).toEqual(['F', 'A'])
+    expect(activePlayers(six, sittersFor(six, 'F'))).toEqual(['B', 'C', 'D', 'E'])
   })
-})
 
-describe('activePlayers', () => {
-  it('leaves out the sitter, keeping seating order', () => {
-    expect(activePlayers(seating, 'Mini')).toEqual(['Boa', 'Jake', 'Mille', 'Frank'])
+  it('activePlayers keeps seating order', () => {
+    expect(activePlayers(seating, ['Mini'])).toEqual(['Boa', 'Jake', 'Mille', 'Frank'])
   })
 })
 
@@ -48,10 +57,10 @@ describe('running totals ↔ per-round points', () => {
   })
 
   it('finds who sat out from the paper', () => {
-    expect(deltas.map((d) => guessSitter(seating, d))).toEqual(['Boa', 'Jake', 'Mini'])
+    expect(deltas.map((d) => guessSitters(seating, d))).toEqual([['Boa'], ['Jake'], ['Mini']])
   })
 
   it('gives no guess when it is ambiguous', () => {
-    expect(guessSitter(seating, { Boa: 0, Jake: 0, Mini: 20, Mille: -20, Frank: 0 })).toBeNull()
+    expect(guessSitters(seating, { Boa: 0, Jake: 0, Mini: 20, Mille: -20, Frank: 0 })).toBeNull()
   })
 })

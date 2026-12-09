@@ -38,6 +38,21 @@ export async function createSessionWithRounds(
   })
 }
 
+/** Replaces a game's details and all its rounds (used when editing a game typed in from paper). */
+export async function replaceSession(
+  id: string,
+  input: NewSession,
+  rounds: NewRound[],
+  db: WhistDB = defaultDb,
+): Promise<void> {
+  if (input.seating.length < 4) throw new Error('Et spil skal have mindst 4 spillere')
+  await db.transaction('rw', db.sessions, db.rounds, async () => {
+    await db.sessions.update(id, { ...input, updatedAt: Date.now() })
+    await db.rounds.where('sessionId').equals(id).delete()
+    await db.rounds.bulkAdd(rounds.map((r, index) => ({ ...r, id: newId(), sessionId: id, index })))
+  })
+}
+
 export async function getSession(id: string, db: WhistDB = defaultDb): Promise<Session | undefined> {
   return db.sessions.get(id)
 }

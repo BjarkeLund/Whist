@@ -67,18 +67,18 @@ describe('sessions and rounds', () => {
     const ps = await fivePlayers()
     const s = await createSession({ date: '2026-12-01', hostId: null, seating: ps.map((p) => p.id), source: 'live' }, db)
     expect(s.status).toBe('live')
-    await addRound(s.id, { sitterId: ps[0].id, deltas: { [ps[1].id]: 20 }, overridden: false }, db)
-    await addRound(s.id, { sitterId: ps[1].id, deltas: { [ps[2].id]: 40 }, overridden: false }, db)
+    await addRound(s.id, { sitterIds: [ps[0].id], deltas: { [ps[1].id]: 20 }, overridden: false }, db)
+    await addRound(s.id, { sitterIds: [ps[1].id], deltas: { [ps[2].id]: 40 }, overridden: false }, db)
     expect((await getRounds(s.id, db)).map((r) => r.index)).toEqual([0, 1])
     await removeLastRound(s.id, db)
-    expect((await getRounds(s.id, db)).map((r) => r.sitterId)).toEqual([ps[0].id])
+    expect((await getRounds(s.id, db)).map((r) => r.sitterIds)).toEqual([[ps[0].id]])
   })
 
   it('lists games newest first and deletes a game with its rounds', async () => {
     const ps = await fivePlayers()
     const seating = ps.map((p) => p.id)
     const old = await createSessionWithRounds({ date: '2026-01-01', hostId: null, seating, source: 'manual' }, [
-      { sitterId: null, deltas: {}, overridden: false },
+      { sitterIds: [], deltas: {}, overridden: false },
     ], db)
     await createSession({ date: '2026-06-01', hostId: null, seating, source: 'manual' }, db)
     expect((await listSessions(db)).map((s) => s.date)).toEqual(['2026-06-01', '2026-01-01'])
@@ -101,7 +101,7 @@ describe('export and import', () => {
       { date: '2026-12-01', hostId: boa, seating: [boa, jake, mini, mille, frank], source: 'live' },
       [
         {
-          sitterId: boa,
+          sitterIds: [boa],
           deltas: { [jake]: 20, [mini]: 20, [mille]: -20, [frank]: -20 },
           call: { callerId: jake, partnerId: mini, call: { kind: 'trump', type: 'gode', level: 8 }, stik: 8 },
           overridden: false,
@@ -147,7 +147,7 @@ describe('export and import', () => {
     expect(imported?.hostId).toBe(localBoa.id)
     expect(imported?.seating[0]).toBe(localBoa.id)
     const [round] = await getRounds(session.id, other)
-    expect(round.sitterId).toBe(localBoa.id)
+    expect(round.sitterIds).toEqual([localBoa.id])
     expect(Object.keys(round.deltas)).not.toContain(file.players.find((p) => p.name === 'Boa')!.id)
   })
 

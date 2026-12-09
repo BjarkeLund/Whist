@@ -1,16 +1,29 @@
 import { db as defaultDb, newId, type Player, type WhistDB } from './db'
 
-/** Chart colours, assigned to new players in turn. */
+/**
+ * Chart colours, assigned to new players in this fixed order. This order is checked to keep
+ * neighbouring colours apart, also for colour-blind viewers. Light-mode values; see `colorFor`.
+ */
 export const PLAYER_COLORS = [
-  '#2a6fdb',
-  '#e0782b',
-  '#2f9e5a',
-  '#c43d6b',
-  '#7b55c7',
-  '#b08a1e',
-  '#1d9aa8',
-  '#8a5a44',
+  '#257de0', // blue
+  '#f47230', // orange
+  '#00b894', // aqua
+  '#f2a600', // yellow
+  '#ee7fac', // magenta
+  '#008a17', // green
+  '#6a4ce2', // violet
+  '#ec4647', // red
 ]
+
+/** The same eight hues, stepped for the dark background. */
+const DARK_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']
+
+/** A player's colour for the current theme. */
+export function colorFor(color: string, dark: boolean): string {
+  if (!dark) return color
+  const i = PLAYER_COLORS.indexOf(color)
+  return i === -1 ? color : DARK_COLORS[i]
+}
 
 export function normalizeName(name: string): string {
   return name.trim().replace(/\s+/g, ' ')

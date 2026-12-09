@@ -119,7 +119,7 @@ export async function importData(file: ExportFile, db: WhistDB = defaultDb): Pro
         rounds.map((r) => ({
           ...r,
           sessionId: s.id,
-          sitterId: mapNullable(r.sitterId ?? null),
+          sitterIds: (r.sitterIds ?? []).map(map),
           deltas: Object.fromEntries(Object.entries(r.deltas).map(([id, v]) => [map(id), v])),
           call: r.call && { ...r.call, callerId: map(r.call.callerId), partnerId: mapNullable(r.call.partnerId) },
         })),

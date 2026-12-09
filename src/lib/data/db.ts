@@ -40,7 +40,8 @@ export type Round = {
   sessionId: string
   /** 0-based position in the game. */
   index: number
-  sitterId: string | null
+  /** Players who sat out this round (none with 4 players, one with 5, …). */
+  sitterIds: string[]
   /** Points per player this round. Players not listed got 0. */
   deltas: Record<string, number>
   /** Only for rounds played live. */

@@ -16,10 +16,11 @@ function load(): ThemeSetting {
   return 'light'
 }
 
-export const theme = $state({ setting: load() })
+export const theme = $state({ setting: load(), dark: false })
 
 function apply() {
   const dark = theme.setting === 'dark' || (theme.setting === 'auto' && media.matches)
+  theme.dark = dark
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#164a30' : '#ffffff')
 }
