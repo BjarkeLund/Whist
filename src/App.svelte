@@ -2,18 +2,22 @@
   import { router, go, type Route } from './lib/router.svelte'
   import Placeholder from './lib/Placeholder.svelte'
   import ScreenInfo from './lib/ScreenInfo.svelte'
+  import ThemePicker from './lib/ThemePicker.svelte'
+  import Icon, { type IconName } from './lib/Icon.svelte'
 
-  const tabs: { route: Route; label: string; icon: string }[] = [
-    { route: 'hjem', label: 'Hjem', icon: '♠' },
-    { route: 'historik', label: 'Historik', icon: '☰' },
-    { route: 'spil', label: 'Spil', icon: '▶' },
-    { route: 'spillere', label: 'Spillere', icon: '☺' },
+  const tabs: { route: Route; label: string; icon: IconName }[] = [
+    { route: 'hjem', label: 'Hjem', icon: 'home' },
+    { route: 'historik', label: 'Historik', icon: 'list' },
+    { route: 'spil', label: 'Spil', icon: 'play' },
+    { route: 'spillere', label: 'Spillere', icon: 'users' },
   ]
 </script>
 
 <header>
-  <span class="brand">♠ Whist</span>
-  <button class="gear" aria-label="Indstillinger" onclick={() => go('indstillinger')}>⚙</button>
+  <span class="brand">Whist</span>
+  <button class="gear" class:active={router.route === 'indstillinger'} aria-label="Indstillinger" onclick={() => go('indstillinger')}>
+    <Icon name="gear" size={22} />
+  </button>
 </header>
 
 <main>
@@ -33,6 +37,7 @@
     <Placeholder title="Indtast spil" text="Indtastning af et spillet spil fra papir kommer her." />
   {:else if router.route === 'indstillinger'}
     <Placeholder title="Indstillinger" text="Eksport, import og backup kommer her." />
+    <ThemePicker />
     <ScreenInfo />
   {/if}
 </main>
@@ -40,7 +45,7 @@
 <nav>
   {#each tabs as tab}
     <button class:active={router.route === tab.route} onclick={() => go(tab.route)}>
-      <span class="icon">{tab.icon}</span>
+      <Icon name={tab.icon} />
       <span class="label">{tab.label}</span>
     </button>
   {/each}
@@ -54,42 +59,48 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-    background: var(--green);
-    color: #fff;
+    padding: calc(env(safe-area-inset-top) + 8px) 12px 8px 16px;
+    background: var(--header-bg);
+    color: var(--header-text);
+    border-bottom: 1px solid var(--border);
   }
   .brand {
     font-weight: 700;
-    font-size: 1.1rem;
+    font-size: 1.15rem;
+    letter-spacing: -0.01em;
   }
   .gear {
+    display: flex;
     background: none;
     border: 0;
-    color: #fff;
-    font-size: 1.4rem;
-    padding: 4px 8px;
+    color: inherit;
+    padding: 8px;
     cursor: pointer;
+    opacity: 0.75;
+  }
+  .gear.active {
+    opacity: 1;
   }
   main {
-    padding: 16px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px);
+    padding: 20px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px);
     max-width: 640px;
     margin: 0 auto;
   }
   .actions {
     display: grid;
-    gap: 12px;
-    margin-top: 16px;
+    gap: 10px;
+    margin-top: 20px;
   }
   .actions button {
-    padding: 16px;
+    padding: 15px;
     border-radius: 12px;
     font-size: 1.05rem;
     font-weight: 600;
     cursor: pointer;
   }
   .primary {
-    background: var(--green);
-    color: #fff;
+    background: var(--accent);
+    color: var(--accent-text);
     border: 0;
   }
   .secondary {
@@ -105,40 +116,25 @@
     grid-template-columns: repeat(4, 1fr);
     height: calc(var(--nav-h) + env(safe-area-inset-bottom));
     padding-bottom: env(safe-area-inset-bottom);
-    background: var(--surface);
+    background: var(--nav-bg);
     border-top: 1px solid var(--border);
-  }
-  /* Some iOS versions stop the fixed layout viewport short of the physical screen edge in
-     home-screen apps. Extend the bar's background below it so no gap can show through. */
-  nav::after {
-    content: '';
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    height: 200px;
-    background: var(--surface);
   }
   nav button {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 3px;
     background: none;
     border: 0;
     color: var(--muted);
     cursor: pointer;
   }
   nav button.active {
-    color: var(--green-soft);
-    font-weight: 600;
-  }
-  .icon {
-    font-size: 1.3rem;
-    line-height: 1;
+    color: var(--accent);
   }
   .label {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
+    font-weight: 500;
   }
 </style>

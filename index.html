@@ -1,16 +1,30 @@
 <!doctype html>
-<html lang="da">
+<html lang="da" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#164a30" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- "default" (not "black-translucent"): with a see-through status bar, iOS home-screen apps get a
+         window that is one status bar too short, leaving a gap under the bottom bar. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Whist" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Whist</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash of the wrong colours.
+      ;(function () {
+        var t = 'light'
+        try {
+          t = localStorage.getItem('whist-theme') || 'light'
+        } catch (e) {}
+        var dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document.querySelector('meta[name=theme-color]').setAttribute('content', dark ? '#164a30' : '#ffffff')
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>
