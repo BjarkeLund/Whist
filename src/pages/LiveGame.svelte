@@ -11,8 +11,12 @@
   import RoundForm, { type RoundFormResult } from '../lib/RoundForm.svelte'
   import { go } from '../lib/router.svelte'
   import { theme } from '../lib/theme.svelte'
+  import { keepScreenAwake } from '../lib/wakeLock'
 
   let { id }: { id: string } = $props()
+
+  // The phone lies on the table between rounds: don't let the screen turn off.
+  $effect(() => keepScreenAwake())
 
   const data = $derived(
     liveQuery(async () => {

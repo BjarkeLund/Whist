@@ -8,12 +8,39 @@
   import GameChart from '../lib/GameChart.svelte'
   import { go } from '../lib/router.svelte'
   import { theme } from '../lib/theme.svelte'
+  import { backup, backupAll, snoozeReminder } from '../lib/data/backup.svelte'
+  import { gamesSinceBackup, needsReminder } from '../lib/data/backupRules'
 
   const data = liveQuery(async () => {
     const [games, players, live] = await Promise.all([loadFinishedGames(db), db.players.toArray(), getLiveSession(db)])
     const liveRounds = live ? (await getRounds(live.id, db)).length : 0
     return { games, players: new Map(players.map((p) => [p.id, p])), live: live ?? null, liveRounds }
   })
+
+  // Opened in Safari instead of from the home screen? Its data is separate from the installed app's.
+  const INSTALL_KEY = 'whist-install-hint-hidden'
+  const inBrowser =
+    !matchMedia('(display-mode: standalone)').matches &&
+    (navigator as Navigator & { standalone?: boolean }).standalone !== true &&
+    navigator.maxTouchPoints > 0
+  let showInstall = $state(inBrowser && !localStorage.getItem(INSTALL_KEY))
+  function hideInstall() {
+    localStorage.setItem(INSTALL_KEY, '1')
+    showInstall = false
+  }
+
+  let unsaved =$derived($data ? gamesSinceBackup($data.games, backup.lastAt) : 0)
+  let remind = $derived(needsReminder(backup, unsaved, Date.now()))
+  let backupError = $state('')
+
+  async function takeBackup() {
+    backupError = ''
+    try {
+      await backupAll()
+    } catch (err) {
+      backupError = `Backup fejlede: ${(err as Error).message}`
+    }
+  }
 
   const name = (pid: string) => $data?.players.get(pid)?.name ?? '?'
   const color = (pid: string) => colorFor($data?.players.get(pid)?.color ?? '#888', theme.dark)
@@ -49,6 +76,19 @@
 
 <h1>Overblik</h1>
 
+{#if showInstall}
+  <div class="card reminder">
+    <strong>Installér appen</strong>
+    <p class="small">
+      Tryk på Del <span aria-hidden="true">(firkanten med pilen)</span> og vælg <strong>Føj til hjemmeskærm</strong>. Brug
+      altid appen fra hjemmeskærmen: spil gemt her i browseren ses ikke i appen.
+    </p>
+    <div class="reminder-buttons">
+      <button class="btn" onclick={hideInstall}>Skjul</button>
+    </div>
+  </div>
+{/if}
+
 {#if $data}
   {#if $data.live}
     <button class="card live" onclick={() => go('spil')}>
@@ -61,6 +101,21 @@
       </span>
       <span class="go">Fortsæt ›</span>
     </button>
+  {/if}
+
+  {#if remind}
+    <div class="card reminder" role="status">
+      <strong>Tag en backup</strong>
+      <p class="small">
+        {unsaved} spil er kun gemt på denne telefon{backup.lastAt ? '' : ', og der er ikke taget en backup endnu'}. Gem en
+        kopi i Filer eller iCloud, så de ikke går tabt.
+      </p>
+      <div class="reminder-buttons">
+        <button class="btn btn-primary" onclick={takeBackup}>Tag backup</button>
+        <button class="btn" onclick={snoozeReminder}>Senere</button>
+      </div>
+      {#if backupError}<p class="error small">{backupError}</p>{/if}
+    </div>
   {/if}
 
   <div class="actions">
@@ -202,6 +257,19 @@
   .live > span:first-child {
     display: grid;
     gap: 2px;
+  }
+  .reminder {
+    padding: 14px;
+    margin-bottom: 10px;
+    border-left: 3px solid var(--accent);
+  }
+  .reminder p {
+    margin: 4px 0 10px;
+    line-height: 1.45;
+  }
+  .reminder-buttons {
+    display: flex;
+    gap: 8px;
   }
   .go {
     color: var(--accent);

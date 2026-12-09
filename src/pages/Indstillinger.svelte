@@ -1,13 +1,19 @@
 <script lang="ts">
   import { liveQuery } from 'dexie'
   import { db } from '../lib/data/db'
-  import { exportData, exportFileName, importData, parseExport, shareOrDownload } from '../lib/data/transfer'
+  import { importData, parseExport } from '../lib/data/transfer'
+  import { backup, backupAll } from '../lib/data/backup.svelte'
+  import { gamesSinceBackup } from '../lib/data/backupRules'
   import ThemePicker from '../lib/ThemePicker.svelte'
 
-  const counts = liveQuery(async () => ({
-    players: await db.players.count(),
-    sessions: await db.sessions.count(),
-  }))
+  const counts = liveQuery(async () => {
+    const sessions = await db.sessions.toArray()
+    return { players: await db.players.count(), sessions: sessions.length, all: sessions }
+  })
+  let unsaved = $derived($counts ? gamesSinceBackup($counts.all, backup.lastAt) : 0)
+
+  const formatWhen = (ms: number) =>
+    new Date(ms).toLocaleDateString('da-DK', { day: 'numeric', month: 'long', year: 'numeric' })
 
   let persisted: boolean | null = $state(null)
   $effect(() => {
@@ -24,8 +30,7 @@
     error = ''
     busy = true
     try {
-      const outcome = await shareOrDownload(await exportData(), exportFileName('backup'))
-      if (outcome !== 'cancelled') message = 'Backup-filen er klar.'
+      if (await backupAll()) message = 'Backup-filen er klar. Gem den i Filer eller iCloud.'
     } catch (err) {
       error = `Eksport fejlede: ${(err as Error).message}`
     } finally {
@@ -72,6 +77,19 @@
     {#if persisted === true}Telefonen sletter dem ikke automatisk.{/if}
   </p>
 
+  <p class="status" class:warn={unsaved > 0}>
+    {#if backup.lastAt}
+      Seneste backup: {formatWhen(backup.lastAt)}.
+    {:else}
+      Der er ikke taget en backup endnu.
+    {/if}
+    {#if unsaved > 0}
+      {unsaved} spil er ikke med i en backup.
+    {:else if backup.lastAt}
+      Alt er med.
+    {/if}
+  </p>
+
   <div class="buttons">
     <button class="btn" onclick={exportAll} disabled={busy}>Eksportér alle data</button>
     <button class="btn" onclick={() => fileInput?.click()} disabled={busy}>Importér fra fil</button>
@@ -87,6 +105,10 @@
   </p>
 </section>
 
+<p class="muted version">
+  Version {new Date(__BUILD_TIME__).toLocaleString('da-DK', { dateStyle: 'medium', timeStyle: 'short' })} · {__COMMIT__}
+</p>
+
 <style>
   section {
     margin-top: 28px;
@@ -99,6 +121,22 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
+  }
+  .status {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+  .status.warn {
+    border-left: 3px solid var(--neg);
+  }
+  .version {
+    margin-top: 36px;
+    font-size: 0.78rem;
+    text-align: center;
   }
   .ok {
     color: var(--pos);

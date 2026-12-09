@@ -7,6 +7,11 @@ const base = process.env.BASE_PATH ?? '/'
 
 export default defineConfig({
   base,
+  define: {
+    // Shown in Indstillinger so it's easy to see that an update has arrived.
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __COMMIT__: JSON.stringify((process.env.GITHUB_SHA ?? 'lokal').slice(0, 7)),
+  },
   plugins: [
     svelte(),
     VitePWA({
@@ -17,8 +22,9 @@ export default defineConfig({
         short_name: 'Whist',
         description: 'Pointtavle og statistik for whist',
         lang: 'da',
-        theme_color: '#164a30',
-        background_color: '#f4f1ea',
+        // Match the default light look (the app sets the status bar colour itself in dark mode).
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',
         start_url: base,
