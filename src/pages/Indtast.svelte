@@ -15,6 +15,7 @@
   import { roundSum } from '../lib/game/scoring'
   import { formatPoints, parseScoreText } from '../lib/game/summary'
   import SeatingTable from '../lib/SeatingTable.svelte'
+  import KeypadBar from '../lib/KeypadBar.svelte'
   import { replace } from '../lib/router.svelte'
 
   let { editId = null }: { editId?: string | null } = $props()
@@ -27,7 +28,14 @@
   /** Players offered for selection: not archived, plus anyone already in this game. */
   let choosable = $derived(players.filter((p) => !p.archived || seating.includes(p.id)))
 
-  type Row = Record<string, number | null>
+  /** What is typed in each field, per player. Kept as text so "-" can be typed on its own. */
+  type Row = Record<string, string>
+
+  /** A field's whole number, or null if it is empty or not a whole number. */
+  function cell(v: string | undefined): number | null {
+    const t = (v ?? '').trim().replace('−', '-')
+    return /^-?\d+$/.test(t) ? Number(t) : null
+  }
 
   let step: 'setup' | 'grid' = $state('setup')
   let date = $state(today())
@@ -57,7 +65,9 @@
       hostId = s.hostId
       seating = [...s.seating]
       dealer = dealerOf(s.seating, rounds[0]?.sitterIds ?? []) ?? s.seating[0]
-      rows = runningTotals(s.seating, rounds.map((r) => r.deltas))
+      rows = runningTotals(s.seating, rounds.map((r) => r.deltas)).map((t) =>
+        Object.fromEntries(s.seating.map((id) => [id, String(t[id])])),
+      )
       ensureTrailingRow()
       step = 'grid'
     })()
@@ -89,13 +99,12 @@
 
   function toGrid() {
     if (seating.length < MIN_PLAYERS) return
-    if (rows.length === 0) rows = [emptyRow()]
     ensureTrailingRow()
     step = 'grid'
   }
 
   function emptyRow(): Row {
-    return Object.fromEntries(seating.map((id) => [id, null]))
+    return Object.fromEntries(seating.map((id) => [id, '']))
   }
 
   // ---- Text paste ----
@@ -119,7 +128,7 @@
       for (const name of names) ids.push(find(name)?.id ?? (await addPlayer(name)).id)
 
       seating = ids
-      rows = totals[0].map((_, r) => Object.fromEntries(ids.map((id, i) => [id, totals[i][r]])))
+      rows = totals[0].map((_, r) => Object.fromEntries(ids.map((id, i) => [id, String(totals[i][r])])))
       const first = rows[0] ? deltasFor(0) : null
       dealer = (first && dealerOf(ids, guessSitters(ids, first) ?? [])) ?? ids[0]
       pasteText = ''
@@ -131,14 +140,14 @@
   // ---- Grid calculations ----
 
   function isComplete(row: Row | undefined): boolean {
-    return !!row && seating.every((id) => Number.isInteger(row[id]))
+    return !!row && seating.every((id) => cell(row[id]) !== null)
   }
 
   function deltasFor(r: number): Record<string, number> | null {
     const row = rows[r]
     const prev = r === 0 ? null : rows[r - 1]
     if (!isComplete(row) || (prev && !isComplete(prev))) return null
-    return Object.fromEntries(seating.map((id) => [id, (row[id] as number) - ((prev?.[id] as number) ?? 0)]))
+    return Object.fromEntries(seating.map((id) => [id, cell(row[id])! - (prev ? cell(prev[id])! : 0)]))
   }
 
   /** The player who dealt, given who sat out (works for any number of sitters). */
@@ -173,31 +182,59 @@
     return info
   })
 
-  /** Adds a fresh row as soon as the last one is filled in. */
+  /**
+   * Adds a fresh row as soon as the last one is filled in. The players expected to sit out
+   * get their previous total filled in (their total does not change while they sit out).
+   */
   function ensureTrailingRow() {
-    if (rows.length === 0 || isComplete(rows[rows.length - 1])) rows.push(emptyRow())
+    if (rows.length > 0 && !isComplete(rows[rows.length - 1])) return
+    rows.push(emptyRow())
+    prefillSitters(rows.length - 1)
   }
 
-  /** Rows to save: everything except empty rows at the end. */
+  function prefillSitters(r: number) {
+    const sitters = rowInfo[r]?.sitters ?? []
+    for (const id of sitters) {
+      if ((rows[r][id] ?? '').trim() === '') rows[r][id] = r === 0 ? '0' : (rows[r - 1][id] ?? '0')
+    }
+  }
+
+  /** True when nothing has been typed in the row except the pre-filled sit-out fields. */
+  function isUntouched(r: number): boolean {
+    const sitters = rowInfo[r]?.sitters ?? []
+    return seating.every((id) => (rows[r][id] ?? '').trim() === '' || sitters.includes(id))
+  }
+
+  /** Rows to save: everything except untouched rows at the end. */
   let filledCount = $derived.by(() => {
     let n = rows.length
-    while (n > 0 && seating.every((id) => rows[n - 1][id] === null || rows[n - 1][id] === undefined)) n--
+    while (n > 0 && isUntouched(n - 1)) n--
     return n
   })
   let allFilledComplete = $derived(rows.slice(0, filledCount).every(isComplete))
   let warnings = $derived(rowInfo.slice(0, filledCount).filter((i) => i.sum !== null && i.sum !== 0).length)
 
-  function removeLastRow() {
-    if (rows.length > 1) rows.pop()
-    else rows = [emptyRow()]
+  function addRow() {
+    rows.push(emptyRow())
+    prefillSitters(rows.length - 1)
   }
 
+  function removeLastRow() {
+    if (rows.length > 1) rows.pop()
+    else {
+      rows = [emptyRow()]
+      prefillSitters(0)
+    }
+  }
+
+  /** Enter (on a hardware keyboard) moves to the next field, skipping pre-filled sit-out fields. */
   function nextField(e: KeyboardEvent) {
     if (e.key !== 'Enter') return
     e.preventDefault()
     const inputs = [...document.querySelectorAll<HTMLInputElement>('.grid input')]
-    const i = inputs.indexOf(e.currentTarget as HTMLInputElement)
-    inputs[i + 1]?.focus()
+    let i = inputs.indexOf(e.currentTarget as HTMLInputElement) + 1
+    while (inputs[i]?.hasAttribute('data-skip')) i++
+    inputs[i]?.focus()
   }
 
   async function save() {
@@ -363,8 +400,11 @@
               {@const sits = info?.sitters.includes(id)}
               <td class:sits>
                 <input
-                  type="number"
-                  step="any"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  data-keypad
+                  data-skip={sits ? '' : undefined}
                   enterkeyhint="next"
                   bind:value={row[id]}
                   onkeydown={nextField}
@@ -391,7 +431,7 @@
   </div>
 
   <div class="row-buttons">
-    <button class="btn" onclick={() => rows.push(emptyRow())}>+ Runde</button>
+    <button class="btn" onclick={addRow}>+ Runde</button>
     <button class="btn" onclick={removeLastRow}>Fjern sidste runde</button>
   </div>
 
@@ -403,6 +443,7 @@
     <button class="btn btn-primary wide" onclick={save} disabled={saving}>{editId ? 'Gem ændringer' : 'Gem spil'}</button>
     {#if saveError}<p class="error">{saveError}</p>{/if}
   </div>
+  <KeypadBar />
 {/if}
 
 <style>
