@@ -1,7 +1,8 @@
 <script lang="ts">
   import { router, go, type Route } from './lib/router.svelte'
   import Placeholder from './lib/Placeholder.svelte'
-  import ThemePicker from './lib/ThemePicker.svelte'
+  import Spillere from './pages/Spillere.svelte'
+  import Indstillinger from './pages/Indstillinger.svelte'
   import Icon, { type IconName } from './lib/Icon.svelte'
 
   const tabs: { route: Route; label: string; icon: IconName }[] = [
@@ -31,12 +32,11 @@
   {:else if router.route === 'spil'}
     <Placeholder title="Spil" text="Live-spil med pointtavle kommer her." />
   {:else if router.route === 'spillere'}
-    <Placeholder title="Spillere" text="Spillere og statistik pr. person kommer her." />
+    <Spillere />
   {:else if router.route === 'indtast'}
     <Placeholder title="Indtast spil" text="Indtastning af et spillet spil fra papir kommer her." />
   {:else if router.route === 'indstillinger'}
-    <Placeholder title="Indstillinger" text="Eksport, import og backup kommer her." />
-    <ThemePicker />
+    <Indstillinger />
   {/if}
 </main>
 
