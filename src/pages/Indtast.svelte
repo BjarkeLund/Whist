@@ -100,6 +100,7 @@
       for (const name of names) ids.push(find(name)?.id ?? (await addPlayer(name)).id)
 
       seating = ids
+      autoCells.clear()
       rows = totals[0].map((_, r) => Object.fromEntries(ids.map((id, i) => [id, String(totals[i][r])])))
       const first = rows[0] ? deltasFor(0) : null
       dealer = (first && dealerOf(ids, guessSitters(ids, first) ?? [])) ?? ids[0]
@@ -164,17 +165,58 @@
     prefillSitters(rows.length - 1)
   }
 
+  /**
+   * Sit-out fields filled in by the app ("row:playerId"). They keep following the field above
+   * until the user types in them, so a total still being typed (3 → 32 → 320) carries down.
+   */
+  const autoCells = new Set<string>()
+  const cellKey = (r: number, id: string) => `${r}:${id}`
+
+  function autoValue(r: number, id: string): string {
+    return r === 0 ? '0' : (rows[r - 1]?.[id] ?? '0')
+  }
+
   function prefillSitters(r: number) {
     const sitters = rowInfo[r]?.sitters ?? []
     for (const id of sitters) {
-      if ((rows[r][id] ?? '').trim() === '') rows[r][id] = r === 0 ? '0' : (rows[r - 1][id] ?? '0')
+      if ((rows[r][id] ?? '').trim() === '') {
+        rows[r][id] = autoValue(r, id)
+        autoCells.add(cellKey(r, id))
+      }
     }
   }
 
-  /** True when nothing has been typed in the row except the pre-filled sit-out fields. */
+  /** Called after every keystroke in the grid. */
+  function onCellInput(r: number, id: string) {
+    autoCells.delete(cellKey(r, id)) // typed by hand: stop following
+    syncAutoCells()
+    ensureTrailingRow()
+  }
+
+  function syncAutoCells() {
+    // An untouched last row may now expect someone else to sit out (e.g. after a correction above).
+    const last = rows.length - 1
+    if (last >= 0 && isUntouched(last)) {
+      for (const id of seating) {
+        if (autoCells.delete(cellKey(last, id))) rows[last][id] = ''
+      }
+      prefillSitters(last)
+    }
+    // Copy values down, top to bottom so chains of sit-out fields follow along.
+    const keys = [...autoCells].map((k) => {
+      const i = k.indexOf(':')
+      return { r: Number(k.slice(0, i)), id: k.slice(i + 1) }
+    })
+    keys.sort((a, b) => a.r - b.r)
+    for (const { r, id } of keys) {
+      if (!rows[r]) autoCells.delete(cellKey(r, id))
+      else rows[r][id] = autoValue(r, id)
+    }
+  }
+
+  /** True when nothing has been typed in the row by hand (only app-filled sit-out fields). */
   function isUntouched(r: number): boolean {
-    const sitters = rowInfo[r]?.sitters ?? []
-    return seating.every((id) => (rows[r][id] ?? '').trim() === '' || sitters.includes(id))
+    return seating.every((id) => (rows[r][id] ?? '').trim() === '' || autoCells.has(cellKey(r, id)))
   }
 
   /** Rows to save: everything except untouched rows at the end. */
@@ -192,6 +234,8 @@
   }
 
   function removeLastRow() {
+    const last = rows.length - 1
+    for (const id of seating) autoCells.delete(cellKey(last, id))
     if (rows.length > 1) rows.pop()
     else {
       rows = [emptyRow()]
@@ -337,7 +381,7 @@
                   enterkeyhint="next"
                   bind:value={row[id]}
                   onkeydown={nextField}
-                  oninput={ensureTrailingRow}
+                  oninput={() => onCellInput(r, id)}
                   aria-label="{short(id)}, runde {r + 1}"
                 />
                 <span class="delta">
