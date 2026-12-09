@@ -24,6 +24,10 @@ export type Session = {
   /** 'live' = played in the app with calls recorded; 'manual' = typed in from paper. */
   source: 'live' | 'manual'
   note: string
+  /** Live games: who dealt (sat out) in the first round. */
+  firstDealerId?: string | null
+  /** Live games: dealer chosen by hand for the next round, instead of the normal rotation. */
+  dealerOverride?: string | null
   createdAt: number
   updatedAt: number
 }

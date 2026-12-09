@@ -1,6 +1,7 @@
 import { db as defaultDb, newId, type Round, type Session, type WhistDB } from './db'
 
-export type NewSession = Pick<Session, 'date' | 'hostId' | 'seating' | 'source'> & Partial<Pick<Session, 'note' | 'status'>>
+export type NewSession = Pick<Session, 'date' | 'hostId' | 'seating' | 'source'> &
+  Partial<Pick<Session, 'note' | 'status' | 'firstDealerId'>>
 export type NewRound = Omit<Round, 'id' | 'sessionId' | 'index'>
 
 export function today(): string {

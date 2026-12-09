@@ -112,6 +112,8 @@ export async function importData(file: ExportFile, db: WhistDB = defaultDb): Pro
         ...s,
         hostId: mapNullable(s.hostId ?? null),
         seating: s.seating.map(map),
+        firstDealerId: mapNullable(s.firstDealerId ?? null),
+        dealerOverride: mapNullable(s.dealerOverride ?? null),
         // Only one game can be in progress at a time.
         status: s.status === 'live' && !hasLive ? 'live' : 'finished',
       })

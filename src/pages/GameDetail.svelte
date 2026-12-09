@@ -4,7 +4,7 @@
   import { colorFor } from '../lib/data/players'
   import { deleteSession, getRounds } from '../lib/data/sessions'
   import { exportData, exportFileName, shareOrDownload } from '../lib/data/transfer'
-  import { callLabel } from '../lib/game/calls'
+  import { describeCall } from '../lib/game/live'
   import { formatDate, formatPoints, summarize } from '../lib/game/summary'
   import GameChart from '../lib/GameChart.svelte'
   import { go, replace } from '../lib/router.svelte'
@@ -145,11 +145,7 @@
                 <tr class="call-row">
                   <td></td>
                   <td colspan={s.seating.length} class="muted">
-                    {name(r.call.callerId)}: {callLabel(r.call.call)}{r.call.partnerId
-                      ? ` med ${name(r.call.partnerId)}`
-                      : r.call.call.kind === 'trump'
-                        ? ' (selvmakker)'
-                        : ''} · {r.call.stik} stik
+                    {describeCall(r.call, name)}{r.overridden ? ' · point rettet' : ''}
                   </td>
                 </tr>
               {/if}
@@ -162,6 +158,9 @@
   {/if}
 
   <div class="actions">
+    {#if s.status === 'live'}
+      <button class="btn btn-primary" onclick={() => go('spil')}>Fortsæt spil</button>
+    {/if}
     {#if s.source === 'manual'}
       <button class="btn" onclick={() => go('indtast', id)}>Rediger</button>
     {/if}

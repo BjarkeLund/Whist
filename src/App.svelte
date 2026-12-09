@@ -6,6 +6,11 @@
   import Historik from './pages/Historik.svelte'
   import GameDetail from './pages/GameDetail.svelte'
   import Indtast from './pages/Indtast.svelte'
+  import Spil from './pages/Spil.svelte'
+  import { liveQuery } from 'dexie'
+  import { getLiveSession } from './lib/data/sessions'
+
+  const liveGame = liveQuery(async () => (await getLiveSession()) ?? null)
   import Icon, { type IconName } from './lib/Icon.svelte'
 
   const tabs: { route: Route; label: string; icon: IconName }[] = [
@@ -27,7 +32,7 @@
   {#if router.route === 'hjem'}
     <Placeholder title="Hjem" text="Overblik og hurtige statistikker kommer her." />
     <div class="actions">
-      <button class="primary" onclick={() => go('spil')}>Nyt spil</button>
+      <button class="primary" onclick={() => go('spil')}>{$liveGame ? 'Fortsæt spil' : 'Nyt spil'}</button>
       <button class="secondary" onclick={() => go('indtast')}>Indtast spil</button>
     </div>
   {:else if router.route === 'historik'}
@@ -37,7 +42,7 @@
       <Historik />
     {/if}
   {:else if router.route === 'spil'}
-    <Placeholder title="Spil" text="Live-spil med pointtavle kommer her." />
+    <Spil />
   {:else if router.route === 'spillere'}
     <Spillere />
   {:else if router.route === 'indtast'}
