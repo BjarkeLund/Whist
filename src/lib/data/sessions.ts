@@ -110,6 +110,26 @@ export async function deleteSession(id: string, db: WhistDB = defaultDb): Promis
   })
 }
 
+/**
+ * All finished games with their rounds (oldest first, rounds in order), for statistics.
+ * A game still in progress is left out so the numbers don't change mid-game.
+ */
+export async function loadFinishedGames(db: WhistDB = defaultDb): Promise<(Session & { rounds: Round[] })[]> {
+  const [sessions, rounds] = await Promise.all([
+    db.sessions.where('status').equals('finished').toArray(),
+    db.rounds.toArray(),
+  ])
+  const bySession = new Map<string, Round[]>()
+  for (const r of rounds) {
+    const list = bySession.get(r.sessionId) ?? []
+    list.push(r)
+    bySession.set(r.sessionId, list)
+  }
+  return sessions
+    .map((s) => ({ ...s, rounds: (bySession.get(s.id) ?? []).sort((a, b) => a.index - b.index) }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt)
+}
+
 /** The game currently being played, if any. */
 export async function getLiveSession(db: WhistDB = defaultDb): Promise<Session | undefined> {
   return db.sessions.where('status').equals('live').first()

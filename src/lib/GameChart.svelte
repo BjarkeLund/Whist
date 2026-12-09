@@ -15,8 +15,20 @@
 
   Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip)
 
-  type Series = { name: string; color: string; values: number[] }
-  let { labels, series }: { labels: string[]; series: Series[] } = $props()
+  /** `null` = no value yet (e.g. a player who joined later); the line starts at their first value. */
+  type Series = { name: string; color: string; values: (number | null)[] }
+  let {
+    labels,
+    series,
+    tooltipTitle = (label: string) => (label === 'Start' ? 'Start' : `Efter runde ${label}`),
+    ariaLabel = 'Stillingen gennem spillet. Se tabellen nedenfor for tallene.',
+  }: {
+    labels: string[]
+    series: Series[]
+    /** Tooltip heading for an x-axis label (index passed second). */
+    tooltipTitle?: (label: string, index: number) => string
+    ariaLabel?: string
+  } = $props()
 
   let canvas: HTMLCanvasElement | undefined = $state()
 
@@ -104,7 +116,7 @@
             usePointStyle: true,
             itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0),
             callbacks: {
-              title: (items) => (items[0]?.label === 'Start' ? 'Start' : `Efter runde ${items[0]?.label}`),
+              title: (items) => (items[0] ? tooltipTitle(items[0].label, items[0].dataIndex) : ''),
               label: (item) => ` ${item.dataset.label}: ${formatPoints(item.parsed.y ?? 0)}`,
             },
           },
@@ -116,7 +128,7 @@
   })
 </script>
 
-<div class="chart" role="img" aria-label="Stillingen gennem spillet. Se tabellen nedenfor for tallene.">
+<div class="chart" role="img" aria-label={ariaLabel}>
   <canvas bind:this={canvas}></canvas>
 </div>
 

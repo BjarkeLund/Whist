@@ -1,16 +1,13 @@
 <script lang="ts">
   import { router, go, type Route } from './lib/router.svelte'
-  import Placeholder from './lib/Placeholder.svelte'
+  import Hjem from './pages/Hjem.svelte'
+  import PlayerDetail from './pages/PlayerDetail.svelte'
   import Spillere from './pages/Spillere.svelte'
   import Indstillinger from './pages/Indstillinger.svelte'
   import Historik from './pages/Historik.svelte'
   import GameDetail from './pages/GameDetail.svelte'
   import Indtast from './pages/Indtast.svelte'
   import Spil from './pages/Spil.svelte'
-  import { liveQuery } from 'dexie'
-  import { getLiveSession } from './lib/data/sessions'
-
-  const liveGame = liveQuery(async () => (await getLiveSession()) ?? null)
   import Icon, { type IconName } from './lib/Icon.svelte'
 
   const tabs: { route: Route; label: string; icon: IconName }[] = [
@@ -30,11 +27,7 @@
 
 <main>
   {#if router.route === 'hjem'}
-    <Placeholder title="Hjem" text="Overblik og hurtige statistikker kommer her." />
-    <div class="actions">
-      <button class="primary" onclick={() => go('spil')}>{$liveGame ? 'Fortsæt spil' : 'Nyt spil'}</button>
-      <button class="secondary" onclick={() => go('indtast')}>Indtast spil</button>
-    </div>
+    <Hjem />
   {:else if router.route === 'historik'}
     {#if router.param}
       {#key router.param}<GameDetail id={router.param} />{/key}
@@ -44,7 +37,11 @@
   {:else if router.route === 'spil'}
     <Spil />
   {:else if router.route === 'spillere'}
-    <Spillere />
+    {#if router.param}
+      {#key router.param}<PlayerDetail id={router.param} />{/key}
+    {:else}
+      <Spillere />
+    {/if}
   {:else if router.route === 'indtast'}
     {#key router.param}<Indtast editId={router.param} />{/key}
   {:else if router.route === 'indstillinger'}
@@ -95,27 +92,6 @@
     padding: 20px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px);
     max-width: 640px;
     margin: 0 auto;
-  }
-  .actions {
-    display: grid;
-    gap: 10px;
-    margin-top: 20px;
-  }
-  .actions button {
-    padding: 15px;
-    border-radius: 12px;
-    font-size: 1.05rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .primary {
-    background: var(--accent);
-    color: var(--accent-text);
-    border: 0;
-  }
-  .secondary {
-    background: var(--surface);
-    border: 1px solid var(--border);
   }
   nav {
     position: fixed;
